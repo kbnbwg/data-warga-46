@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistem Data Warga RT 004 / RW 006 - Kebonbawang</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    .glass { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
+  </style>
   <script>
     (function() {
       var s1 = document.createElement('script');
@@ -18,14 +23,7 @@
       document.head.appendChild(s2);
     })();
   </script>
-
-  <link href="https://googleapis.com" rel="stylesheet">
-  <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
-    .glass { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
-  </style>
 </head>
-
 <body class="text-slate-800 antialiased pb-20 md:pb-10">
 
   <header class="sticky top-0 z-30 glass border-b border-slate-200/80">
@@ -49,42 +47,67 @@
       </div>
     </div>
   </header>
+
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <!-- Statistik 5 Kategori -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm">
-        <p class="text-xs font-medium text-slate-500">Warga Aktif</p>
+        <p class="text-xs font-medium text-slate-500">Total Warga Aktif</p>
         <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">-</p>
+        <p id="statGender" class="text-[11px] text-slate-400 mt-0.5">- LK / - PR</p>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm">
         <p class="text-xs font-medium text-slate-500">Jumlah KK</p>
         <p id="statKK" class="text-2xl font-bold text-emerald-600 mt-1">-</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Warga Tetap: <span id="statTetap">-</span></p>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm">
-        <p class="text-xs font-medium text-slate-500">Laki-laki / Perempuan</p>
-        <p id="statGender" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">- / -</p>
+        <p class="text-xs font-medium text-slate-500">Warga Pendatang</p>
+        <p id="statPendatang" class="text-2xl font-bold text-indigo-600 mt-1">-</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Domisili Lokal, KTP Luar</p>
       </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm">
-        <p class="text-xs font-medium text-slate-500">Log Meninggal</p>
-        <p id="statMeninggal" class="text-2xl font-bold text-rose-600 mt-1">-</p>
+        <p class="text-xs font-medium text-slate-500">Tidak Aktif</p>
+        <p id="statTidakAktif" class="text-2xl font-bold text-amber-600 mt-1">-</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">KTP Lokal, Domisili Luar</p>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Arsip Pindah / Wafat</p>
+        <p class="text-2xl font-bold text-slate-800 mt-1"><span id="statPindah" class="text-orange-600">-</span> / <span id="statMeninggal" class="text-rose-600">-</span></p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Log Pindah / Meninggal</p>
       </div>
     </div>
 
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
-        <button id="tabAktif" onclick="switchTab('aktif')" class="flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
-          Warga Aktif
-        </button>
-        <button id="tabLog" onclick="switchTab('log')" class="flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
-          Log Meninggal
-        </button>
-      </div>
-      <div class="relative w-full sm:w-80">
-        <input type="text" id="searchInput" oninput="renderData()" placeholder="Cari Nama, NIK, atau No. KK..."
-          class="w-full pl-3.5 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+    <!-- Tab Navigasi & Filter -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex bg-slate-100 p-1 rounded-xl overflow-x-auto">
+          <button id="tabAktif" onclick="switchTab('aktif')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm whitespace-nowrap transition">
+            Daftar Warga
+          </button>
+          <button id="tabPindah" onclick="switchTab('pindah')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+            Log Pindah
+          </button>
+          <button id="tabLog" onclick="switchTab('log')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+            Log Meninggal
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+          <select id="filterStatus" onchange="renderData()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="SEMUA">Semua Status Domisili</option>
+            <option value="TETAP">Warga Tetap (KTP & Domisili Sini)</option>
+            <option value="PENDATANG">Warga Pendatang (KTP Luar)</option>
+            <option value="TIDAK_AKTIF">Tidak Aktif (Domisili Luar)</option>
+          </select>
+          <input type="text" id="searchInput" oninput="renderData()" placeholder="Cari Nama, NIK, atau KK..."
+            class="w-full sm:w-64 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+        </div>
       </div>
     </div>
 
     <div id="loadingBox" class="text-center py-12 text-slate-500 text-sm">Memuat data dari Supabase...</div>
+    <!-- Kontainer Daftar Warga -->
     <section id="sectionAktif" class="hidden">
       <div class="hidden md:block bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
@@ -92,10 +115,10 @@
             <thead>
               <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 <th class="py-3.5 px-4">No</th>
-                <th class="py-3.5 px-4">Nama Lengkap</th>
+                <th class="py-3.5 px-4">Nama & Status Domisili</th>
                 <th class="py-3.5 px-4">NIK / No. KK</th>
                 <th class="py-3.5 px-4">TTL & JK</th>
-                <th class="py-3.5 px-4">Status & Pendidikan</th>
+                <th class="py-3.5 px-4">Perkawinan & Pendidikan</th>
                 <th class="py-3.5 px-4">Agama</th>
                 <th class="py-3.5 px-4 text-right">Aksi</th>
               </tr>
@@ -107,6 +130,18 @@
       <div id="cardListAktif" class="md:hidden space-y-3"></div>
     </section>
 
+    <!-- Kontainer Log Pindah -->
+    <section id="sectionPindah" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 bg-orange-50/50">
+          <h2 class="text-sm font-bold text-orange-900">Arsip Log Warga Pindah Domisili</h2>
+          <p class="text-xs text-orange-700 mt-0.5">Data warga di bawah ini telah dihapus dari daftar aktif karena pindah tempat tinggal.</p>
+        </div>
+        <div id="listLogPindah" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- Kontainer Log Meninggal -->
     <section id="sectionLog" class="hidden">
       <div class="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 bg-rose-50/40">
@@ -117,6 +152,8 @@
       </div>
     </section>
   </main>
+
+  <!-- Modal Tambah / Edit Warga -->
   <div id="formModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -125,6 +162,22 @@
       </div>
       <form id="wargaForm" onsubmit="saveWarga(event)" class="p-6 space-y-4 text-sm">
         <input type="hidden" id="wargaId" />
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Status Domisili *</label>
+            <select id="f_status_domisili" onchange="toggleKetDomisili()" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white font-medium">
+              <option value="TETAP">Warga Tetap (KTP & Domisili RT 04/06)</option>
+              <option value="PENDATANG">Warga Pendatang (Domisili Sini, KTP Luar)</option>
+              <option value="TIDAK_AKTIF">Tidak Aktif (KTP Sini, Domisili Luar)</option>
+            </select>
+          </div>
+          <div id="boxKetDomisili" class="hidden">
+            <label id="labelKetDomisili" class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Alamat Asal / Domisili Saat Ini</label>
+            <input type="text" id="f_ket_domisili" placeholder="Contoh: KTP Kota Semarang / Merantau di Jakarta" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white" />
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor KK *</label>
@@ -204,6 +257,35 @@
     </div>
   </div>
 
+  <!-- Modal Konfirmasi Pindah -->
+  <div id="moveModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-6 py-4 bg-orange-50 border-b border-orange-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-orange-900">Catat Warga Pindah Domisili</h3>
+        <button onclick="closeMoveModal()" class="text-orange-400 hover:text-orange-700 text-xl font-bold">&times;</button>
+      </div>
+      <form onsubmit="confirmMove(event)" class="p-6 space-y-4 text-sm">
+        <input type="hidden" id="moveWargaId" />
+        <p class="text-slate-600 text-xs leading-relaxed">
+          Warga <strong id="moveWargaName" class="text-slate-900"></strong> akan dihapus dari daftar warga aktif dan riwayat kepindahannya dicatat di tab <strong>Log Pindah</strong>.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pindah *</label>
+          <input type="date" id="moveDate" required class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Tujuan / Alasan Pindah *</label>
+          <input type="text" id="moveDest" required placeholder="Contoh: Pindah ke Perum Ungaran Asri / Ikut Suami" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeMoveModal()" class="px-4 py-2 text-slate-600 font-semibold rounded-xl hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-orange-600 text-white font-semibold rounded-xl hover:bg-orange-700">Proses Pindah</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Meninggal Dunia -->
   <div id="deathModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
       <div class="px-6 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
@@ -232,23 +314,25 @@
   </div>
   <script>
     // GANTI DENGAN URL & ANON KEY PROYEK SUPABASE ANDA
-    const SUPABASE_URL = 'https://wvigytxsuwejvgcrtnue.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_B91Kbbv6xZsTV1JMCjo_jA_z01pckOh';
+    const SUPABASE_URL = 'https://PROYEK_ANDA.supabase.co';
+    const SUPABASE_ANON_KEY = 'MASUKKAN_ANON_KEY_SUPABASE_ANDA_DI_SINI';
     let db;
+
+    let wargaList = [];
+    let moveList = [];
+    let logList = [];
+    let currentTab = 'aktif';
 
     function initApp() {
       db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       fetchAllData();
     }
 
-    let wargaList = [];
-    let logList = [];
-    let currentTab = 'aktif';
-
     async function fetchAllData() {
       document.getElementById('loadingBox').classList.remove('hidden');
-      const [resWarga, resLog] = await Promise.all([
+      const [resWarga, resPindah, resLog] = await Promise.all([
         db.from('warga').select('*').order('id', { ascending: true }),
+        db.from('log_pindah').select('*').order('moved_at', { ascending: false }),
         db.from('log_kematian').select('*').order('deleted_at', { ascending: false })
       ]);
 
@@ -260,6 +344,7 @@
       }
 
       wargaList = resWarga.data || [];
+      moveList = resPindah.data || [];
       logList = resLog.data || [];
       updateStats();
       switchTab(currentTab);
@@ -270,47 +355,61 @@
       const uniqueKK = new Set(wargaList.map(w => w.kk)).size;
       const lk = wargaList.filter(w => w.jk === 'LK').length;
       const pr = wargaList.filter(w => w.jk === 'PR').length;
+      const tetap = wargaList.filter(w => (w.status_domisili || 'TETAP') === 'TETAP').length;
+      const pendatang = wargaList.filter(w => w.status_domisili === 'PENDATANG').length;
+      const tidakAktif = wargaList.filter(w => w.status_domisili === 'TIDAK_AKTIF').length;
 
       document.getElementById('statTotal').textContent = total;
-      document.getElementById('statKK').textContent = uniqueKK;
       document.getElementById('statGender').textContent = `${lk} LK / ${pr} PR`;
+      document.getElementById('statKK').textContent = uniqueKK;
+      document.getElementById('statTetap').textContent = tetap;
+      document.getElementById('statPendatang').textContent = pendatang;
+      document.getElementById('statTidakAktif').textContent = tidakAktif;
+      document.getElementById('statPindah').textContent = moveList.length;
       document.getElementById('statMeninggal').textContent = logList.length;
     }
 
     function switchTab(tab) {
       currentTab = tab;
-      const isAktif = tab === 'aktif';
-      document.getElementById('sectionAktif').classList.toggle('hidden', !isAktif);
-      document.getElementById('sectionLog').classList.toggle('hidden', isAktif);
+      document.getElementById('sectionAktif').classList.toggle('hidden', tab !== 'aktif');
+      document.getElementById('sectionPindah').classList.toggle('hidden', tab !== 'pindah');
+      document.getElementById('sectionLog').classList.toggle('hidden', tab !== 'log');
 
-      document.getElementById('tabAktif').className = isAktif
-        ? 'flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition'
-        : 'flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
-
-      document.getElementById('tabLog').className = !isAktif
-        ? 'flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-rose-700 shadow-sm transition'
-        : 'flex-1 sm:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+      const baseClass = 'flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap transition ';
+      document.getElementById('tabAktif').className = baseClass + (tab === 'aktif' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+      document.getElementById('tabPindah').className = baseClass + (tab === 'pindah' ? 'bg-white text-orange-700 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+      document.getElementById('tabLog').className = baseClass + (tab === 'log' ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-600 hover:text-slate-900');
 
       renderData();
     }
 
+    function getStatusBadge(status) {
+      if (status === 'PENDATANG') return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 text-indigo-700">Pendatang (KTP Luar)</span>';
+      if (status === 'TIDAK_AKTIF') return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-50 text-amber-700">Tidak Aktif (Domisili Luar)</span>';
+      return '<span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-emerald-50 text-emerald-700">Warga Tetap</span>';
+    }
+
     function renderData() {
       const q = document.getElementById('searchInput').value.toLowerCase();
+      const filterSt = document.getElementById('filterStatus').value;
 
       if (currentTab === 'aktif') {
-        const filtered = wargaList.filter(w =>
-          (w.nama || '').toLowerCase().includes(q) ||
-          (w.nik || '').includes(q) ||
-          (w.kk || '').includes(q)
-        );
+        const filtered = wargaList.filter(w => {
+          const st = w.status_domisili || 'TETAP';
+          const matchStatus = filterSt === 'SEMUA' || st === filterSt;
+          const matchQuery = (w.nama || '').toLowerCase().includes(q) || (w.nik || '').includes(q) || (w.kk || '').includes(q);
+          return matchStatus && matchQuery;
+        });
 
-        const tbody = document.getElementById('tableBodyAktif');
-        tbody.innerHTML = filtered.map((w, i) => `
+        document.getElementById('tableBodyAktif').innerHTML = filtered.map((w, i) => `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-3.5 px-4 text-slate-400 font-medium">${i + 1}</td>
             <td class="py-3.5 px-4">
               <div class="font-bold text-slate-900">${w.nama}</div>
-              <div class="text-xs text-slate-500">${w.dusun || ''}</div>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                ${getStatusBadge(w.status_domisili)}
+                ${w.ket_domisili ? `<span class="text-[11px] text-slate-500">• ${w.ket_domisili}</span>` : ''}
+              </div>
             </td>
             <td class="py-3.5 px-4 font-mono text-xs">
               <div class="text-slate-800">NIK: ${w.nik}</div>
@@ -326,21 +425,25 @@
             </td>
             <td class="py-3.5 px-4 text-xs font-medium text-slate-700">${w.agm || '-'}</td>
             <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
-              <button onclick="openFormModal(${w.id})" class="px-2.5 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg transition">Edit</button>
-              <button onclick="openDeathModal(${w.id})" class="px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition">Meninggal</button>
-              <button onclick="deleteWarga(${w.id}, '${w.nama.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Hapus</button>
+              <button onclick="openFormModal(${w.id})" class="px-2.5 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg">Edit</button>
+              <button onclick="openMoveModal(${w.id})" class="px-2.5 py-1.5 text-xs font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg">Pindah</button>
+              <button onclick="openDeathModal(${w.id})" class="px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg">Wafat</button>
+              <button onclick="deleteWarga(${w.id}, '${w.nama.replace(/'/g, "\\'")}')" class="px-2 py-1.5 text-xs font-semibold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-lg">Hapus</button>
             </td>
           </tr>
         `).join('');
 
-        const cards = document.getElementById('cardListAktif');
-        cards.innerHTML = filtered.map((w, i) => `
+        document.getElementById('cardListAktif').innerHTML = filtered.map((w, i) => `
           <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="text-[11px] font-bold text-emerald-600">#${i + 1} • ${w.agm || '-'}</span>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[11px] font-bold text-slate-400">#${i + 1}</span>
+                  ${getStatusBadge(w.status_domisili)}
+                </div>
                 <h3 class="font-bold text-slate-900 text-sm">${w.nama}</h3>
-                <p class="text-xs text-slate-500">${w.tmpt_lahir || '-'}, ${w.tgl_lahir || '-'}</p>
+                <p class="text-xs text-slate-500">${w.tmpt_lahir || '-'}, ${w.tgl_lahir || '-'} • ${w.agm || '-'}</p>
+                ${w.ket_domisili ? `<p class="text-xs text-indigo-600 mt-0.5 font-medium">Ket: ${w.ket_domisili}</p>` : ''}
               </div>
               <span class="px-2 py-0.5 text-xs font-bold rounded-lg ${w.jk === 'LK' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700'}">${w.jk}</span>
             </div>
@@ -348,22 +451,36 @@
               <div>NIK: ${w.nik}</div>
               <div>KK : ${w.kk}</div>
             </div>
-            <div class="flex items-center justify-between text-xs text-slate-500">
-              <span>${w.prkwnn || 'Status -'}</span>
-              <span>${w.pnddkn || 'Pendidikan -'}</span>
-            </div>
-            <div class="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2">
+            <div class="pt-2 border-t border-slate-100 grid grid-cols-4 gap-1.5">
               <button onclick="openFormModal(${w.id})" class="py-2 text-xs font-semibold text-amber-700 bg-amber-50 rounded-xl text-center">Edit</button>
-              <button onclick="openDeathModal(${w.id})" class="py-2 text-xs font-semibold text-rose-700 bg-rose-50 rounded-xl text-center">Meninggal</button>
+              <button onclick="openMoveModal(${w.id})" class="py-2 text-xs font-semibold text-orange-700 bg-orange-50 rounded-xl text-center">Pindah</button>
+              <button onclick="openDeathModal(${w.id})" class="py-2 text-xs font-semibold text-rose-700 bg-rose-50 rounded-xl text-center">Wafat</button>
               <button onclick="deleteWarga(${w.id}, '${w.nama.replace(/'/g, "\\'")}')" class="py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-xl text-center">Hapus</button>
             </div>
           </div>
         `).join('');
+      } else if (currentTab === 'pindah') {
+        const filteredMove = moveList.filter(m => (m.nama || '').toLowerCase().includes(q) || (m.nik || '').includes(q));
+        const boxMove = document.getElementById('listLogPindah');
+        if (filteredMove.length === 0) {
+          boxMove.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Belum ada catatan warga pindah domisili.</div>`;
+          return;
+        }
+        boxMove.innerHTML = filteredMove.map(m => `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-900 text-sm">${m.nama}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${m.jk}</span>
+              </div>
+              <p class="text-xs text-slate-500 font-mono mt-0.5">NIK: ${m.nik} • KK: ${m.kk}</p>
+              <p class="text-xs text-slate-600 mt-1">Tujuan / Alasan: ${m.alamat_tujuan || '-'}</p>
+            </div>
+            <span class="inline-block px-3 py-1 rounded-xl bg-orange-50 text-orange-700 text-xs font-bold self-start sm:self-center">Pindah: ${m.tgl_pindah}</span>
+          </div>
+        `).join('');
       } else {
-        const filteredLog = logList.filter(l =>
-          (l.nama || '').toLowerCase().includes(q) ||
-          (l.nik || '').includes(q)
-        );
+        const filteredLog = logList.filter(l => (l.nama || '').toLowerCase().includes(q) || (l.nik || '').includes(q));
         const container = document.getElementById('listLogMeninggal');
         if (filteredLog.length === 0) {
           container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Belum ada catatan warga meninggal dunia.</div>`;
@@ -379,23 +496,38 @@
               <p class="text-xs text-slate-500 font-mono mt-0.5">NIK: ${l.nik} • KK: ${l.kk}</p>
               <p class="text-xs text-slate-600 mt-1">Keterangan: ${l.keterangan || '-'}</p>
             </div>
-            <div class="text-left sm:text-right">
-              <span class="inline-block px-3 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">
-                Wafat: ${l.tgl_meninggal}
-              </span>
-            </div>
+            <span class="inline-block px-3 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold self-start sm:self-center">Wafat: ${l.tgl_meninggal}</span>
           </div>
         `).join('');
       }
     }
+
+    function toggleKetDomisili() {
+      const st = document.getElementById('f_status_domisili').value;
+      const box = document.getElementById('boxKetDomisili');
+      const label = document.getElementById('labelKetDomisili');
+      if (st === 'TETAP') {
+        box.classList.add('hidden');
+      } else {
+        box.classList.remove('hidden');
+        label.textContent = st === 'PENDATANG'
+          ? 'Alamat Asal Sesuai KTP (Pendatang) *'
+          : 'Domisili / Tempat Tinggal Saat Ini (Tidak Aktif) *';
+      }
+    }
+
     function openFormModal(id = null) {
       document.getElementById('wargaForm').reset();
       document.getElementById('wargaId').value = id || '';
       document.getElementById('modalTitle').textContent = id ? 'Edit Data Warga' : 'Tambah Data Warga Baru';
+      document.getElementById('f_status_domisili').value = 'TETAP';
+      document.getElementById('f_ket_domisili').value = '';
 
       if (id) {
         const w = wargaList.find(item => item.id === id);
         if (w) {
+          document.getElementById('f_status_domisili').value = w.status_domisili || 'TETAP';
+          document.getElementById('f_ket_domisili').value = w.ket_domisili || '';
           document.getElementById('f_kk').value = w.kk || '';
           document.getElementById('f_nik').value = w.nik || '';
           document.getElementById('f_nama').value = w.nama || '';
@@ -410,6 +542,7 @@
           document.getElementById('f_agm').value = w.agm || 'Islam';
         }
       }
+      toggleKetDomisili();
       document.getElementById('formModal').classList.remove('hidden');
     }
 
@@ -420,7 +553,10 @@
     async function saveWarga(e) {
       e.preventDefault();
       const id = document.getElementById('wargaId').value;
+      const st = document.getElementById('f_status_domisili').value;
       const payload = {
+        status_domisili: st,
+        ket_domisili: st === 'TETAP' ? '' : document.getElementById('f_ket_domisili').value.trim(),
         kk: document.getElementById('f_kk').value.trim(),
         nik: document.getElementById('f_nik').value.trim(),
         nama: document.getElementById('f_nama').value.trim().toUpperCase(),
@@ -435,9 +571,8 @@
         agm: document.getElementById('f_agm').value
       };
 
-      const { error } = id
-        ? await db.from('warga').update(payload).eq('id', id)
-        : await db.from('warga').insert([payload]);
+      if (id) payload.id = Number(id);
+      const { error } = await db.from('warga').upsert([payload]);
 
       if (error) {
         alert('Gagal menyimpan: ' + error.message);
@@ -448,9 +583,46 @@
     }
 
     async function deleteWarga(id, nama) {
-      if (!confirm(`Hapus permanen data "${nama}"? (Gunakan tombol "Meninggal" jika warga wafat agar tercatat di log)`)) return;
+      if (!confirm(`Hapus permanen data "${nama}"? (Gunakan tombol "Pindah" atau "Wafat" agar tercatat di arsip log)`)) return;
       const { error } = await db.from('warga').delete().eq('id', id);
       if (error) return alert('Gagal menghapus: ' + error.message);
+      fetchAllData();
+    }
+
+    function openMoveModal(id) {
+      const w = wargaList.find(item => item.id === id);
+      if (!w) return;
+      document.getElementById('moveWargaId').value = w.id;
+      document.getElementById('moveWargaName').textContent = w.nama;
+      document.getElementById('moveDate').valueAsDate = new Date();
+      document.getElementById('moveDest').value = '';
+      document.getElementById('moveModal').classList.remove('hidden');
+    }
+
+    function closeMoveModal() {
+      document.getElementById('moveModal').classList.add('hidden');
+    }
+
+    async function confirmMove(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('moveWargaId').value);
+      const w = wargaList.find(item => item.id === id);
+      if (!w) return;
+
+      const movePayload = {
+        kk: w.kk, nik: w.nik, nama: w.nama, dusun: w.dusun, rt: w.rt, rw: w.rw,
+        tmpt_lahir: w.tmpt_lahir, tgl_lahir: w.tgl_lahir, jk: w.jk, agm: w.agm,
+        tgl_pindah: document.getElementById('moveDate').value,
+        alamat_tujuan: document.getElementById('moveDest').value.trim()
+      };
+
+      const { error: errInsert } = await db.from('log_pindah').insert([movePayload]);
+      if (errInsert) return alert('Gagal mencatat log pindah: ' + errInsert.message);
+
+      const { error: errDelete } = await db.from('warga').delete().eq('id', id);
+      if (errDelete) return alert('Log tersimpan, namun gagal menghapus dari daftar aktif: ' + errDelete.message);
+
+      closeMoveModal();
       fetchAllData();
     }
 
@@ -475,16 +647,8 @@
       if (!w) return;
 
       const logPayload = {
-        kk: w.kk,
-        nik: w.nik,
-        nama: w.nama,
-        dusun: w.dusun,
-        rt: w.rt,
-        rw: w.rw,
-        tmpt_lahir: w.tmpt_lahir,
-        tgl_lahir: w.tgl_lahir,
-        jk: w.jk,
-        agm: w.agm,
+        kk: w.kk, nik: w.nik, nama: w.nama, dusun: w.dusun, rt: w.rt, rw: w.rw,
+        tmpt_lahir: w.tmpt_lahir, tgl_lahir: w.tgl_lahir, jk: w.jk, agm: w.agm,
         tgl_meninggal: document.getElementById('deathDate').value,
         keterangan: document.getElementById('deathNote').value.trim()
       };
@@ -500,19 +664,17 @@
     }
 
     function exportCSV() {
-      const headers = ['No','KK','NIK','Nama','Dusun','RT','RW','TmptLahir','TglLahir','JK','Prkwnn','Pnddkn','Agm'];
+      const headers = ['No','StatusDomisili','KeteranganDomisili','KK','NIK','Nama','Dusun','RT','RW','TmptLahir','TglLahir','JK','Prkwnn','Pnddkn','Agm'];
       const rows = wargaList.map((w, i) => [
-        i + 1, w.kk, w.nik, `"${w.nama}"`, `"${w.dusun}"`, w.rt, w.rw, `"${w.tmpt_lahir}"`, w.tgl_lahir, w.jk, `"${w.prkwnn}"`, `"${w.pnddkn}"`, w.agm
+        i + 1, w.status_domisili || 'TETAP', `"${w.ket_domisili || ''}"`, w.kk, w.nik, `"${w.nama}"`, `"${w.dusun}"`, w.rt, w.rw, `"${w.tmpt_lahir}"`, w.tgl_lahir, w.jk, `"${w.prkwnn}"`, `"${w.pnddkn}"`, w.agm
       ].join(','));
       const csv = [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'Data_Warga_RT4_RW6_Update.csv';
+      link.download = 'Data_Warga_RT4_RW6_Lengkap.csv';
       link.click();
     }
-
-    fetchAllData();
   </script>
 </body>
 </html>
