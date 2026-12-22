@@ -402,7 +402,38 @@
       </form>
     </div>
   </div>
+  
+  <!-- Modal Kartu Keluarga (Kepala Keluarga & Seluruh Anggotanya) -->
+  <div id="kkModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Susunan Anggota Kartu Keluarga</span>
+          <h3 id="kk_modal_kepala" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">-</h3>
+        </div>
+        <button onclick="closeKKModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center text-lg font-bold">&times;</button>
+      </div>
 
+      <div class="p-6 space-y-4 text-sm">
+        <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200/80 flex items-center justify-between">
+          <div>
+            <span class="block text-[10px] uppercase text-emerald-700 font-bold">Nomor Kartu Keluarga (KK)</span>
+            <span id="kk_modal_nomor" class="font-mono text-base font-bold text-slate-900">-</span>
+          </div>
+          <span id="kk_modal_count" class="px-2.5 py-1 rounded-xl bg-white text-emerald-800 text-xs font-bold border border-emerald-200">0 Anggota</span>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold text-slate-500 mb-2">Daftar Anggota Keluarga (Klik anggota untuk detail/edit):</p>
+          <div id="kk_modal_members" class="divide-y divide-slate-100 border border-slate-200/80 rounded-2xl overflow-hidden"></div>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="closeKKModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <script>
     const SUPABASE_URL = 'https://wvigytxsuwejvgcrtnue.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_B91Kbbv6xZsTV1JMCjo_jA_z01pckOh';
@@ -443,7 +474,10 @@
 
     function updateStats() {
       const total = wargaList.length;
-      const uniqueKK = new Set(wargaList.map(w => w.kk)).size;
+      const kkAktifList = wargaList.filter(w =>
+        (w.shdk || 'Kepala Keluarga').toLowerCase() === 'kepala keluarga' &&
+        (w.status_domisili || 'TETAP') !== 'TIDAK_AKTIF'
+      );
       const lk = wargaList.filter(w => w.jk === 'LK').length;
       const pr = wargaList.filter(w => w.jk === 'PR').length;
       const tetap = wargaList.filter(w => (w.status_domisili || 'TETAP') === 'TETAP').length;
@@ -452,7 +486,7 @@
 
       document.getElementById('statTotal').textContent = total;
       document.getElementById('statGender').textContent = `${lk} LK / ${pr} PR`;
-      document.getElementById('statKK').textContent = uniqueKK;
+      document.getElementById('statKK').textContent = kkAktifList.length;
       document.getElementById('statTetap').textContent = tetap;
       document.getElementById('statPendatang').textContent = pendatang;
       document.getElementById('statTidakAktif').textContent = tidakAktif;
@@ -503,14 +537,14 @@
         const filtered = wargaList.filter(w => {
           const st = w.status_domisili || 'TETAP';
           const shdk = (w.shdk || 'Kepala Keluarga').toLowerCase();
-          const matchKK = !onlyKK || shdk === 'kepala keluarga';
+          const matchKK = !onlyKK || (shdk === 'kepala keluarga' && st !== 'TIDAK_AKTIF');
           const matchStatus = filterSt === 'SEMUA' || st === filterSt;
           const matchQuery = (w.nama || '').toLowerCase().includes(q) || (w.nik || '').includes(q) || (w.kk || '').includes(q);
           return matchKK && matchStatus && matchQuery;
         });
 
         document.getElementById('countFilterKK').textContent = filtered.length;
-        document.getElementById('labelJumlahTampil').textContent = `${filtered.length} Warga`;
+        document.getElementById('labelJumlahTampil').textContent = onlyKK ? `${filtered.length} Kepala Keluarga` : `${filtered.length} Warga`;
 
         const listBox = document.getElementById('listNamaWarga');
         if (filtered.length === 0) {
@@ -518,8 +552,14 @@
           return;
         }
 
-        listBox.innerHTML = filtered.map((w, i) => `
-          <div onclick="openDetailModal(${w.id})"
+        listBox.innerHTML = filtered.map((w, i) => {
+          const jmlAnggota = wargaList.filter(m => m.kk === w.kk).length;
+          const clickAction = onlyKK
+            ? `openKKModal('${w.kk}', '${w.nama.replace(/'/g, "\\'")}')`
+            : `openDetailModal(${w.id})`;
+
+          return `
+          <div onclick="${clickAction}"
             class="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-emerald-50/40 active:bg-emerald-50 cursor-pointer transition">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0">
@@ -529,6 +569,7 @@
                 <div class="font-bold text-slate-900 text-sm truncate">${w.nama}</div>
                 <div class="flex items-center gap-1.5 mt-0.5">
                   <span class="text-[11px] font-medium text-slate-500">${w.shdk || 'Kepala Keluarga'}</span>
+                  ${onlyKK ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700">KK: ${w.kk} (${jmlAnggota} Jiwa)</span>` : ''}
                   ${w.status_domisili && w.status_domisili !== 'TETAP' ? getStatusBadge(w.status_domisili) : ''}
                 </div>
               </div>
@@ -538,7 +579,9 @@
               <span class="text-slate-300 text-lg font-bold">&rsaquo;</span>
             </div>
           </div>
-        `).join('');
+        `;}).join('');
+      }
+
       } else if (currentTab === 'pindah') {
         const filteredMove = moveList.filter(m => (m.nama || '').toLowerCase().includes(q) || (m.nik || '').includes(q));
         const boxMove = document.getElementById('listLogPindah');
@@ -620,6 +663,47 @@
 
     function closeDetailModal() {
       document.getElementById('detailModal').classList.add('hidden');
+    }
+    function openKKModal(kkNumber, kepalaNama) {
+      const members = wargaList.filter(w => w.kk === kkNumber);
+      // Urutkan agar Kepala Keluarga di paling atas, lalu Istri, Anak, dst.
+      const orderMap = { 'kepala keluarga': 1, 'istri': 2, 'anak': 3, 'menantu': 4, 'cucu': 5, 'orang tua': 6, 'mertua': 7 };
+      members.sort((a, b) => {
+        const oa = orderMap[(a.shdk || 'Kepala Keluarga').toLowerCase()] || 99;
+        const ob = orderMap[(b.shdk || 'Kepala Keluarga').toLowerCase()] || 99;
+        return oa - ob;
+      });
+
+      document.getElementById('kk_modal_kepala').textContent = kepalaNama;
+      document.getElementById('kk_modal_nomor').textContent = kkNumber || '-';
+      document.getElementById('kk_modal_count').textContent = `${members.length} Anggota`;
+
+      document.getElementById('kk_modal_members').innerHTML = members.map((m, idx) => `
+        <div onclick="closeKKModal(); openDetailModal(${m.id});"
+          class="p-3.5 bg-white hover:bg-emerald-50/50 cursor-pointer flex items-center justify-between gap-2 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-400">${idx + 1}.</span>
+              <span class="font-bold text-slate-900 text-sm truncate">${m.nama}</span>
+            </div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 pl-4">
+              <span class="text-[11px] font-semibold text-emerald-700">${m.shdk || 'Kepala Keluarga'}</span>
+              <span class="text-[11px] text-slate-400 font-mono">• NIK: ${m.nik}</span>
+              ${m.status_domisili && m.status_domisili !== 'TETAP' ? getStatusBadge(m.status_domisili) : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded ${m.jk === 'LK' ? 'bg-blue-50 text-blue-700' : 'bg-pink-50 text-pink-700'}">${m.jk}</span>
+            <span class="text-slate-300 font-bold">&rsaquo;</span>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('kkModal').classList.remove('hidden');
+    }
+
+    function closeKKModal() {
+      document.getElementById('kkModal').classList.add('hidden');
     }
 
     function toggleKetDomisili() {
