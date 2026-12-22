@@ -234,7 +234,12 @@
     // GANTI DENGAN URL & ANON KEY PROYEK SUPABASE ANDA
     const SUPABASE_URL = 'https://wvigytxsuwejvgcrtnue.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_B91Kbbv6xZsTV1JMCjo_jA_z01pckOh';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let db;
+
+    function initApp() {
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      fetchAllData();
+    }
 
     let wargaList = [];
     let logList = [];
