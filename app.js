@@ -1,4 +1,4 @@
-const SUPABASE_URL = 'https://wvigytxsuwejvgcrtnue.supabase.co';
+const SUPABASE_URL = 'https://' + 'wvigytxsuwejvgcrtnue.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_B91Kbbv6xZsTV1JMCjo_jA_z01pckOh';
 let db;
 
@@ -9,8 +9,16 @@ let currentTab = 'aktif';
 let onlyKK = false;
 
 function initApp() {
-  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  fetchAllData();
+  if (db) return;
+  if (window.supabase) {
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    fetchAllData();
+  }
+}
+
+// Jalankan otomatis jika library Supabase sudah siap saat app.js dimuat
+if (window.supabase) {
+  initApp();
 }
 
 async function fetchAllData() {
