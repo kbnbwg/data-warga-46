@@ -17,7 +17,6 @@ body {
   box-shadow: 0 4px 16px -4px rgba(37, 99, 235, 0.06);
 }
 
-/* Custom Scrollbar untuk Modal */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
