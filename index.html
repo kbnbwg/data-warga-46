@@ -4,10 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistem Data Warga RT 004 / RW 006 - Kebonbawang</title>
-  <link href="https://googleapis.com" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <script>
     (function() {
+      var l1 = document.createElement('link');
+      l1.rel = 'stylesheet';
+      l1.href = 'https://fonts.' + 'https://googleapis.com';
+      document.head.appendChild(l1);
+
       var s1 = document.createElement('script');
       s1.src = 'https://cdn.' + 'tailwindcss.com';
       document.head.appendChild(s1);
@@ -23,7 +27,6 @@
 </head>
 <body class="antialiased pb-20 md:pb-10">
 
-  <!-- Header Biru Modern -->
   <header class="sticky top-0 z-30 header-blue text-white">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -47,7 +50,6 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 mt-6 space-y-5">
-    <!-- Statistik Ringkas -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       <div class="card-surface p-4 rounded-2xl">
         <p class="text-xs font-medium text-slate-500">Total Warga Aktif</p>
@@ -71,8 +73,12 @@
         <p class="text-[11px] text-slate-400 mt-0.5">Domisili Sini, KTP Luar</p>
       </div>
 
-      <div class="card-surface p-4 rounded-2xl">
-        <p class="text-xs font-medium text-slate-500">Tidak Aktif</p>
+      <div onclick="switchTab('tidak_aktif')" title="Klik untuk melihat daftar Warga Tidak Aktif"
+        class="cursor-pointer card-surface p-4 rounded-2xl hover:border-amber-400 hover:ring-2 hover:ring-amber-500/25 transition">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-medium text-slate-500">Tidak Aktif</p>
+          <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">Lihat</span>
+        </div>
         <p id="statTidakAktif" class="text-2xl font-bold text-amber-600 mt-1">-</p>
         <p class="text-[11px] text-slate-400 mt-0.5">KTP Sini, Domisili Luar</p>
       </div>
@@ -83,8 +89,6 @@
         <p class="text-[11px] text-slate-400 mt-0.5">Log Pindah / Meninggal</p>
       </div>
     </div>
-
-    <!-- Banner Filter Khusus Kepala Keluarga -->
     <div id="bannerFilterKK" class="hidden bg-blue-100/80 border border-blue-300 px-4 py-3 rounded-2xl flex items-center justify-between gap-2">
       <div class="text-xs sm:text-sm text-blue-950">
         Menampilkan khusus <strong>Kepala Keluarga Aktif</strong> (<span id="countFilterKK">0</span> KK). Klik nama untuk melihat anggota keluarga.
@@ -94,12 +98,14 @@
       </button>
     </div>
 
-    <!-- Tab Navigasi & Pencarian -->
     <div class="card-surface p-4 rounded-2xl space-y-3">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="flex bg-blue-50/90 p-1 rounded-xl overflow-x-auto border border-blue-100">
           <button id="tabAktif" onclick="switchTab('aktif')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-blue-600 text-white shadow-sm whitespace-nowrap transition">
-            Daftar Warga
+            Warga Aktif
+          </button>
+          <button id="tabTidakAktif" onclick="switchTab('tidak_aktif')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-blue-700 whitespace-nowrap transition">
+            Tidak Aktif
           </button>
           <button id="tabPindah" onclick="switchTab('pindah')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-blue-700 whitespace-nowrap transition">
             Log Pindah
@@ -111,10 +117,9 @@
 
         <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
           <select id="filterStatus" onchange="renderData()" class="px-3 py-2 text-xs sm:text-sm bg-white border border-blue-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="SEMUA">Semua Status Domisili</option>
+            <option value="SEMUA">Semua Warga Aktif</option>
             <option value="TETAP">Warga Tetap</option>
             <option value="PENDATANG">Warga Pendatang</option>
-            <option value="TIDAK_AKTIF">Tidak Aktif</option>
           </select>
           <input type="text" id="searchInput" oninput="renderData()" placeholder="Cari Nama, NIK, atau KK..."
             class="w-full sm:w-64 px-3.5 py-2 text-sm bg-white border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
@@ -124,18 +129,29 @@
 
     <div id="loadingBox" class="text-center py-12 text-blue-700 font-medium text-sm">Memuat data dari Supabase...</div>
 
-    <!-- Kontainer Daftar Warga (Hanya Nama) -->
     <section id="sectionAktif" class="hidden">
       <div class="card-surface rounded-2xl overflow-hidden">
         <div class="px-4 py-3 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between text-xs font-semibold text-blue-900 uppercase tracking-wider">
-          <span id="judulDaftarWarga">Daftar Nama Warga (Klik nama untuk detail)</span>
+          <span id="judulDaftarWarga">Daftar Nama Warga Aktif (Klik nama untuk detail)</span>
           <span id="labelJumlahTampil" class="text-blue-700 font-bold"></span>
         </div>
         <div id="listNamaWarga" class="divide-y divide-slate-100"></div>
       </div>
     </section>
 
-    <!-- Kontainer Log Pindah -->
+    <section id="sectionTidakAktif" class="hidden">
+      <div class="card-surface rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-amber-100 bg-amber-50/70 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-amber-900">Daftar Warga Tidak Aktif (Domisili Luar RT 004 / RW 006)</h2>
+            <p class="text-xs text-amber-800 mt-0.5">Tercatat di KK/KTP setempat namun tidak berdomisili di sini. Klik nama untuk detail atau mengaktifkan kembali.</p>
+          </div>
+          <span id="labelJumlahTidakAktif" class="text-amber-800 text-xs font-bold shrink-0"></span>
+        </div>
+        <div id="listWargaTidakAktif" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
     <section id="sectionPindah" class="hidden">
       <div class="card-surface rounded-2xl overflow-hidden">
         <div class="p-4 border-b border-orange-100 bg-orange-50/60">
@@ -146,7 +162,6 @@
       </div>
     </section>
 
-    <!-- Kontainer Log Meninggal -->
     <section id="sectionLog" class="hidden">
       <div class="card-surface rounded-2xl overflow-hidden">
         <div class="p-4 border-b border-rose-100 bg-rose-50/60">
@@ -157,7 +172,6 @@
       </div>
     </section>
   </main>
-  <!-- Modal Kartu Keluarga (Kepala Keluarga & Anggota) -->
   <div id="kkModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -186,7 +200,6 @@
     </div>
   </div>
 
-  <!-- Modal Detail Lengkap Warga & Tombol Aksi -->
   <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -230,8 +243,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Modal Tambah / Edit Warga -->
   <div id="formModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -269,13 +280,28 @@
           </select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nomor KK *</label><input type="text" id="f_kk" required maxlength="16" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">NIK *</label><input type="text" id="f_nik" required maxlength="16" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor KK *</label>
+            <input type="text" id="f_kk" required maxlength="16" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NIK *</label>
+            <input type="text" id="f_nik" required maxlength="16" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
+          </div>
         </div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label><input type="text" id="f_nama" required class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase outline-none" /></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+          <input type="text" id="f_nama" required class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase outline-none" />
+        </div>
         <div class="grid grid-cols-3 gap-3">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">RT</label><input type="text" id="f_rt" value="004" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" /></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">RW</label><input type="text" id="f_rw" value="006" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">RT</label>
+            <input type="text" id="f_rt" value="004" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">RW</label>
+            <input type="text" id="f_rw" value="006" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
             <select id="f_jk" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white">
@@ -332,7 +358,6 @@
     </div>
   </div>
 
-  <!-- Modal Konfirmasi Pindah -->
   <div id="moveModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
       <div class="px-6 py-4 bg-orange-50 border-b border-orange-100 flex items-center justify-between">
@@ -360,7 +385,6 @@
     </div>
   </div>
 
-  <!-- Modal Konfirmasi Meninggal Dunia -->
   <div id="deathModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
       <div class="px-6 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
