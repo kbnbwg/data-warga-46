@@ -3,415 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistem Data Warga RT 004 / RW 006 - Kebonbawang</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Data Warga RT 004 / RW 006 - Kebonbawang</title>
   <script>
     (function() {
-      var l1 = document.createElement('link');
-      l1.rel = 'stylesheet';
-      l1.href = 'https://fonts.' + 'https://googleapis.com';
-      document.head.appendChild(l1);
-
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.' + 'https://googleapis.com';
+      document.head.appendChild(l);
       var s1 = document.createElement('script');
       s1.src = 'https://cdn.' + 'tailwindcss.com';
       document.head.appendChild(s1);
-
       var s2 = document.createElement('script');
       s2.src = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2';
-      s2.onload = function() {
-        if (typeof initApp === 'function') initApp();
-      };
+      s2.onload = function() { if (window.startApp) window.startApp(); };
       document.head.appendChild(s2);
     })();
   </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient(135deg, #eff6ff 0%, #f1f5f9 50%, #e0e7ff 100%); min-height: 100vh; color: #1e293b; }
+    .header-blue { background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 55%, #4338ca 100%); }
+    .card { background: rgba(255,255,255,0.95); border: 1px solid #dbeafe; box-shadow: 0 4px 16px -4px rgba(37,99,235,0.08); }
+  </style>
 </head>
-<body class="antialiased pb-20 md:pb-10">
-
-  <header class="sticky top-0 z-30 header-blue text-white">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+<body class="pb-16">
+  <header class="sticky top-0 z-30 header-blue text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center font-bold shadow-sm">
-          RT
-        </div>
+        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-bold">RT</div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-white leading-tight">Data Warga RT 004 / RW 006</h1>
-          <p class="text-xs text-blue-100">Dusun Kebonbawang • Banyubiru</p>
+          <h1 class="text-base font-bold leading-tight">Data Warga RT 004 / RW 006</h1>
+          <p class="text-[11px] text-blue-100">Dusun Kebonbawang • Banyubiru</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-50 bg-white/15 border border-white/25 rounded-xl hover:bg-white/25 transition">
-          CSV
-        </button>
-        <button onclick="openFormModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-700 bg-white rounded-xl hover:bg-blue-50 shadow-sm transition">
-          + Warga
-        </button>
+      <div class="flex gap-2">
+        <button id="btnCsv" class="px-3 py-1.5 text-xs font-semibold bg-white/15 border border-white/25 rounded-xl hover:bg-white/25">CSV</button>
+        <button id="btnAdd" class="px-3.5 py-1.5 text-xs font-bold text-blue-700 bg-white rounded-xl hover:bg-blue-50 shadow-sm">+ Warga</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 mt-6 space-y-5">
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-      <div class="card-surface p-4 rounded-2xl">
-        <p class="text-xs font-medium text-slate-500">Total Warga Aktif</p>
-        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">-</p>
-        <p id="statGender" class="text-[11px] text-slate-400 mt-0.5">- LK / - PR</p>
-      </div>
-
-      <div id="cardStatKK" onclick="toggleFilterKK()" title="Klik untuk melihat daftar Kepala Keluarga"
-        class="cursor-pointer card-surface p-4 rounded-2xl hover:border-blue-400 hover:ring-2 hover:ring-blue-500/25 transition">
-        <div class="flex items-center justify-between">
-          <p class="text-xs font-medium text-slate-500">Jumlah KK</p>
-          <span class="text-[10px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">Klik KK</span>
-        </div>
-        <p id="statKK" class="text-2xl font-bold text-blue-600 mt-1">-</p>
-        <p class="text-[11px] text-slate-400 mt-0.5">Tetap: <span id="statTetap">-</span> • KK Aktif</p>
-      </div>
-
-      <div class="card-surface p-4 rounded-2xl">
-        <p class="text-xs font-medium text-slate-500">Warga Pendatang</p>
-        <p id="statPendatang" class="text-2xl font-bold text-indigo-600 mt-1">-</p>
-        <p class="text-[11px] text-slate-400 mt-0.5">Domisili Sini, KTP Luar</p>
-      </div>
-
-      <div onclick="switchTab('tidak_aktif')" title="Klik untuk melihat daftar Warga Tidak Aktif"
-        class="cursor-pointer card-surface p-4 rounded-2xl hover:border-amber-400 hover:ring-2 hover:ring-amber-500/25 transition">
-        <div class="flex items-center justify-between">
-          <p class="text-xs font-medium text-slate-500">Tidak Aktif</p>
-          <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">Lihat</span>
-        </div>
-        <p id="statTidakAktif" class="text-2xl font-bold text-amber-600 mt-1">-</p>
-        <p class="text-[11px] text-slate-400 mt-0.5">KTP Sini, Domisili Luar</p>
-      </div>
-
-      <div class="col-span-2 sm:col-span-1 card-surface p-4 rounded-2xl">
-        <p class="text-xs font-medium text-slate-500">Arsip Pindah / Wafat</p>
-        <p class="text-2xl font-bold text-slate-800 mt-1"><span id="statPindah" class="text-orange-600">-</span> / <span id="statMeninggal" class="text-rose-600">-</span></p>
-        <p class="text-[11px] text-slate-400 mt-0.5">Log Pindah / Meninggal</p>
+  <main class="max-w-5xl mx-auto px-4 mt-5 space-y-4">
+    <div id="statsGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+    <div id="bannerKK" class="hidden bg-blue-100 border border-blue-300 px-4 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs text-blue-950">
+      <span id="bannerKKText"></span>
+      <button id="btnResetKK" class="px-3 py-1 font-bold text-blue-800 bg-white rounded-xl border border-blue-300 shrink-0">Semua</button>
+    </div>
+    <div class="card p-3.5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+      <div id="tabBar" class="flex bg-blue-50 p-1 rounded-xl overflow-x-auto text-xs font-semibold gap-1"></div>
+      <div class="flex gap-2">
+        <select id="fStatus" class="px-2.5 py-1.5 text-xs bg-white border border-blue-200 rounded-xl outline-none">
+          <option value="SEMUA">Semua Aktif</option>
+          <option value="TETAP">Tetap</option>
+          <option value="PENDATANG">Pendatang</option>
+        </select>
+        <input id="qSearch" placeholder="Cari Nama / NIK / KK..." class="w-full sm:w-56 px-3 py-1.5 text-xs bg-white border border-blue-200 rounded-xl outline-none" />
       </div>
     </div>
-    <div id="bannerFilterKK" class="hidden bg-blue-100/80 border border-blue-300 px-4 py-3 rounded-2xl flex items-center justify-between gap-2">
-      <div class="text-xs sm:text-sm text-blue-950">
-        Menampilkan khusus <strong>Kepala Keluarga Aktif</strong> (<span id="countFilterKK">0</span> KK). Klik nama untuk melihat anggota keluarga.
-      </div>
-      <button onclick="toggleFilterKK(false)" class="px-3 py-1.5 text-xs font-bold text-blue-800 bg-white border border-blue-300 rounded-xl hover:bg-blue-50 transition shrink-0">
-        Tampilkan Semua
-      </button>
+    <div id="loader" class="text-center py-10 text-blue-700 text-sm font-medium">Memuat data dari Supabase...</div>
+    <div id="contentBox" class="card rounded-2xl overflow-hidden hidden">
+      <div id="listHeader" class="px-4 py-2.5 bg-blue-50/80 border-b border-blue-100 flex justify-between text-xs font-bold text-blue-900"></div>
+      <div id="listBody" class="divide-y divide-slate-100"></div>
     </div>
-
-    <div class="card-surface p-4 rounded-2xl space-y-3">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex bg-blue-50/90 p-1 rounded-xl overflow-x-auto border border-blue-100">
-          <button id="tabAktif" onclick="switchTab('aktif')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-blue-600 text-white shadow-sm whitespace-nowrap transition">
-            Warga Aktif
-          </button>
-          <button id="tabTidakAktif" onclick="switchTab('tidak_aktif')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-blue-700 whitespace-nowrap transition">
-            Tidak Aktif
-          </button>
-          <button id="tabPindah" onclick="switchTab('pindah')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-blue-700 whitespace-nowrap transition">
-            Log Pindah
-          </button>
-          <button id="tabLog" onclick="switchTab('log')" class="flex-1 md:flex-none px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-blue-700 whitespace-nowrap transition">
-            Log Meninggal
-          </button>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-          <select id="filterStatus" onchange="renderData()" class="px-3 py-2 text-xs sm:text-sm bg-white border border-blue-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="SEMUA">Semua Warga Aktif</option>
-            <option value="TETAP">Warga Tetap</option>
-            <option value="PENDATANG">Warga Pendatang</option>
-          </select>
-          <input type="text" id="searchInput" oninput="renderData()" placeholder="Cari Nama, NIK, atau KK..."
-            class="w-full sm:w-64 px-3.5 py-2 text-sm bg-white border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-        </div>
-      </div>
-    </div>
-
-    <div id="loadingBox" class="text-center py-12 text-blue-700 font-medium text-sm">Memuat data dari Supabase...</div>
-
-    <section id="sectionAktif" class="hidden">
-      <div class="card-surface rounded-2xl overflow-hidden">
-        <div class="px-4 py-3 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between text-xs font-semibold text-blue-900 uppercase tracking-wider">
-          <span id="judulDaftarWarga">Daftar Nama Warga Aktif (Klik nama untuk detail)</span>
-          <span id="labelJumlahTampil" class="text-blue-700 font-bold"></span>
-        </div>
-        <div id="listNamaWarga" class="divide-y divide-slate-100"></div>
-      </div>
-    </section>
-
-    <section id="sectionTidakAktif" class="hidden">
-      <div class="card-surface rounded-2xl overflow-hidden">
-        <div class="p-4 border-b border-amber-100 bg-amber-50/70 flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-amber-900">Daftar Warga Tidak Aktif (Domisili Luar RT 004 / RW 006)</h2>
-            <p class="text-xs text-amber-800 mt-0.5">Tercatat di KK/KTP setempat namun tidak berdomisili di sini. Klik nama untuk detail atau mengaktifkan kembali.</p>
-          </div>
-          <span id="labelJumlahTidakAktif" class="text-amber-800 text-xs font-bold shrink-0"></span>
-        </div>
-        <div id="listWargaTidakAktif" class="divide-y divide-slate-100"></div>
-      </div>
-    </section>
-
-    <section id="sectionPindah" class="hidden">
-      <div class="card-surface rounded-2xl overflow-hidden">
-        <div class="p-4 border-b border-orange-100 bg-orange-50/60">
-          <h2 class="text-sm font-bold text-orange-900">Arsip Log Warga Pindah Domisili</h2>
-          <p class="text-xs text-orange-700 mt-0.5">Data warga di bawah ini telah dihapus dari daftar aktif karena pindah tempat tinggal.</p>
-        </div>
-        <div id="listLogPindah" class="divide-y divide-slate-100"></div>
-      </div>
-    </section>
-
-    <section id="sectionLog" class="hidden">
-      <div class="card-surface rounded-2xl overflow-hidden">
-        <div class="p-4 border-b border-rose-100 bg-rose-50/60">
-          <h2 class="text-sm font-bold text-rose-900">Arsip Log Warga Meninggal Dunia</h2>
-          <p class="text-xs text-rose-700 mt-0.5">Data warga di bawah ini telah dihapus dari daftar warga aktif namun riwayatnya tetap tersimpan.</p>
-        </div>
-        <div id="listLogMeninggal" class="divide-y divide-slate-100"></div>
-      </div>
-    </section>
   </main>
-  <div id="kkModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
-      <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Susunan Anggota Kartu Keluarga</span>
-          <h3 id="kk_modal_kepala" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">-</h3>
-        </div>
-        <button onclick="closeKKModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center text-lg font-bold">&times;</button>
-      </div>
-      <div class="p-6 space-y-4 text-sm">
-        <div class="bg-blue-50/80 p-3.5 rounded-2xl border border-blue-200/80 flex items-center justify-between">
-          <div>
-            <span class="block text-[10px] uppercase text-blue-700 font-bold">Nomor Kartu Keluarga (KK)</span>
-            <span id="kk_modal_nomor" class="font-mono text-base font-bold text-slate-900">-</span>
-          </div>
-          <span id="kk_modal_count" class="px-2.5 py-1 rounded-xl bg-white text-blue-800 text-xs font-bold border border-blue-200">0 Anggota</span>
-        </div>
-        <div>
-          <p class="text-xs font-semibold text-slate-500 mb-2">Daftar Anggota Keluarga (Klik anggota untuk detail/edit):</p>
-          <div id="kk_modal_members" class="divide-y divide-slate-100 border border-slate-200/80 rounded-2xl overflow-hidden"></div>
-        </div>
-        <div class="pt-2 flex justify-end">
-          <button onclick="closeKKModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Tutup</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
-      <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Detail Data Kependudukan</span>
-          <h3 id="det_nama" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">-</h3>
-        </div>
-        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center text-lg font-bold">&times;</button>
+  <div id="modalBg" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white px-5 py-3.5 border-b flex justify-between items-center">
+        <h3 id="mTitle" class="font-bold text-slate-900 text-sm sm:text-base">Judul</h3>
+        <button id="btnCloseModal" class="w-7 h-7 rounded-full bg-slate-100 font-bold text-slate-600">&times;</button>
       </div>
-      <div class="p-6 space-y-4 text-sm">
-        <div class="flex flex-wrap gap-2" id="det_badges"></div>
-        <div class="bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
-          <div>
-            <span class="block text-[10px] font-sans uppercase text-slate-400 font-semibold">Nomor Induk Kependudukan (NIK)</span>
-            <span id="det_nik" class="text-slate-900 font-bold text-sm">-</span>
-          </div>
-          <div>
-            <span class="block text-[10px] font-sans uppercase text-slate-400 font-semibold">Nomor Kartu Keluarga (KK)</span>
-            <span id="det_kk" class="text-slate-800 font-semibold text-sm">-</span>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-y-3 gap-x-4 text-xs border-t border-slate-100 pt-3">
-          <div><span class="block text-slate-400">Status Keluarga</span><span id="det_shdk" class="font-semibold text-slate-800">-</span></div>
-          <div><span class="block text-slate-400">Jenis Kelamin</span><span id="det_jk" class="font-semibold text-slate-800">-</span></div>
-          <div><span class="block text-slate-400">Tempat, Tanggal Lahir</span><span id="det_ttl" class="font-semibold text-slate-800">-</span></div>
-          <div><span class="block text-slate-400">Agama</span><span id="det_agm" class="font-semibold text-slate-800">-</span></div>
-          <div><span class="block text-slate-400">Status Perkawinan</span><span id="det_prkwnn" class="font-semibold text-slate-800">-</span></div>
-          <div><span class="block text-slate-400">Pendidikan Terakhir</span><span id="det_pnddkn" class="font-semibold text-slate-800">-</span></div>
-          <div class="col-span-2"><span class="block text-slate-400">Alamat / Dusun</span><span id="det_alamat" class="font-semibold text-slate-800">-</span></div>
-          <div id="det_box_ket" class="col-span-2 hidden bg-indigo-50/70 p-2.5 rounded-xl border border-indigo-100">
-            <span class="block text-indigo-500 text-[11px] font-semibold">Keterangan Domisili / Asal KTP</span>
-            <span id="det_ket" class="font-semibold text-indigo-900">-</span>
-          </div>
-        </div>
-        <div class="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button id="btnDetEdit" class="py-2.5 px-3 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition">Edit Data</button>
-          <button id="btnDetMove" class="py-2.5 px-3 text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-xl transition">Pindah</button>
-          <button id="btnDetDeath" class="py-2.5 px-3 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">Wafat</button>
-          <button id="btnDetDelete" class="py-2.5 px-3 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Hapus</button>
-        </div>
-      </div>
+      <div id="mBody" class="p-5 text-sm"></div>
     </div>
   </div>
-  <div id="formModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
-      <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Tambah Data Warga</h3>
-        <button onclick="closeFormModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
-      </div>
-      <form id="wargaForm" onsubmit="saveWarga(event)" class="p-6 space-y-4 text-sm">
-        <input type="hidden" id="wargaId" />
-        <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100 space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Status Domisili *</label>
-            <select id="f_status_domisili" onchange="toggleKetDomisili()" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white font-medium">
-              <option value="TETAP">Warga Tetap (KTP & Domisili RT 04/06)</option>
-              <option value="PENDATANG">Warga Pendatang (Domisili Sini, KTP Luar)</option>
-              <option value="TIDAK_AKTIF">Tidak Aktif (KTP Sini, Domisili Luar)</option>
-            </select>
-          </div>
-          <div id="boxKetDomisili" class="hidden">
-            <label id="labelKetDomisili" class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Alamat Asal / Domisili Saat Ini</label>
-            <input type="text" id="f_ket_domisili" placeholder="Contoh: KTP Kota Semarang / Merantau di Jakarta" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Status Hubungan Dalam Keluarga *</label>
-          <select id="f_shdk" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white font-medium">
-            <option value="Kepala Keluarga">Kepala Keluarga</option>
-            <option value="Istri">Istri</option>
-            <option value="Anak">Anak</option>
-            <option value="Menantu">Menantu</option>
-            <option value="Cucu">Cucu</option>
-            <option value="Orang Tua">Orang Tua</option>
-            <option value="Mertua">Mertua</option>
-            <option value="Famili Lain">Famili Lain</option>
-            <option value="Lainnya">Lainnya</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor KK *</label>
-            <input type="text" id="f_kk" required maxlength="16" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">NIK *</label>
-            <input type="text" id="f_nik" required maxlength="16" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-          <input type="text" id="f_nama" required class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase outline-none" />
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">RT</label>
-            <input type="text" id="f_rt" value="004" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">RW</label>
-            <input type="text" id="f_rw" value="006" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
-            <select id="f_jk" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white">
-              <option value="LK">Laki-laki (LK)</option>
-              <option value="PR">Perempuan (PR)</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Dusun / Alamat</label>
-          <input type="text" id="f_dusun" value="DSN. KEBONBAWANG" class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase outline-none" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat Lahir</label>
-            <input type="text" id="f_tmpt" placeholder="KAB. SEMARANG" class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir (DD/MM/YYYY)</label>
-            <input type="text" id="f_tgl" placeholder="31/12/1980" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Perkawinan</label>
-            <select id="f_prkwnn" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white">
-              <option value="BELUM KAWIN">BELUM KAWIN</option>
-              <option value="KAWIN TERCATAT">KAWIN TERCATAT</option>
-              <option value="KAWIN BELUM TERCATAT">KAWIN BELUM TERCATAT</option>
-              <option value="CERAI HIDUP TERCATAT">CERAI HIDUP TERCATAT</option>
-              <option value="CERAI MATI">CERAI MATI</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Agama</label>
-            <select id="f_agm" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none bg-white">
-              <option value="Islam">Islam</option>
-              <option value="Kristen">Kristen</option>
-              <option value="Katholik">Katholik</option>
-              <option value="Hindu">Hindu</option>
-              <option value="Buddha">Buddha</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Pendidikan Terakhir</label>
-          <input type="text" id="f_pnddkn" placeholder="SLTA/Sederajat" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-        </div>
-        <div class="pt-3 flex justify-end gap-2">
-          <button type="button" onclick="closeFormModal()" class="px-4 py-2 text-slate-600 font-semibold rounded-xl hover:bg-slate-100">Batal</button>
-          <button type="submit" class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 shadow-sm">Simpan Data</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="moveModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
-      <div class="px-6 py-4 bg-orange-50 border-b border-orange-100 flex items-center justify-between">
-        <h3 class="text-base font-bold text-orange-900">Catat Warga Pindah Domisili</h3>
-        <button onclick="closeMoveModal()" class="text-orange-400 hover:text-orange-700 text-xl font-bold">&times;</button>
-      </div>
-      <form onsubmit="confirmMove(event)" class="p-6 space-y-4 text-sm">
-        <input type="hidden" id="moveWargaId" />
-        <p class="text-slate-600 text-xs leading-relaxed">
-          Warga <strong id="moveWargaName" class="text-slate-900"></strong> akan dihapus dari daftar warga aktif dan riwayat kepindahannya dicatat di tab <strong>Log Pindah</strong>.
-        </p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pindah *</label>
-          <input type="date" id="moveDate" required class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Tujuan / Alasan Pindah *</label>
-          <input type="text" id="moveDest" required placeholder="Contoh: Pindah ke Ungaran / Ikut Suami" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeMoveModal()" class="px-4 py-2 text-slate-600 font-semibold rounded-xl hover:bg-slate-100">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-orange-600 text-white font-semibold rounded-xl hover:bg-orange-700">Proses Pindah</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="deathModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
-      <div class="px-6 py-4 bg-rose-50 border-b border-rose-100 flex items-center justify-between">
-        <h3 class="text-base font-bold text-rose-900">Catat Warga Meninggal Dunia</h3>
-        <button onclick="closeDeathModal()" class="text-rose-400 hover:text-rose-700 text-xl font-bold">&times;</button>
-      </div>
-      <form onsubmit="confirmDeath(event)" class="p-6 space-y-4 text-sm">
-        <input type="hidden" id="deathWargaId" />
-        <p class="text-slate-600 text-xs leading-relaxed">
-          Warga <strong id="deathWargaName" class="text-slate-900"></strong> akan dihapus dari daftar warga aktif, namun datanya tetap diarsipkan pada tab <strong>Log Meninggal</strong>.
-        </p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Meninggal *</label>
-          <input type="date" id="deathDate" required class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Tempat Pemakaman</label>
-          <input type="text" id="deathNote" placeholder="Contoh: Sakit / Dimakamkan di TPU Kebonbawang" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none" />
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeDeathModal()" class="px-4 py-2 text-slate-600 font-semibold rounded-xl hover:bg-slate-100">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-rose-600 text-white font-semibold rounded-xl hover:bg-rose-700">Arsipkan & Hapus</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script src="app.js"></script>
 </body>
 </html>
