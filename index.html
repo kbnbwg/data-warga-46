@@ -579,9 +579,7 @@
               <span class="text-slate-300 text-lg font-bold">&rsaquo;</span>
             </div>
           </div>
-        `;}).join('');
-      }
-
+        `;}).join('');      
       } else if (currentTab === 'pindah') {
         const filteredMove = moveList.filter(m => (m.nama || '').toLowerCase().includes(q) || (m.nik || '').includes(q));
         const boxMove = document.getElementById('listLogPindah');
