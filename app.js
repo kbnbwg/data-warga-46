@@ -46,6 +46,16 @@ function calcAge(tglStr) {
   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
   return age >= 0 ? age : null;
 }
+function isMale(jk) {
+  const s = String(jk || '').trim().toUpperCase();
+  return s === 'L' || s.startsWith('LAKI');
+}
+
+function isFemale(jk) {
+  const s = String(jk || '').trim().toUpperCase();
+  return s === 'P' || s.startsWith('PEREMPUAN');
+}
+
 function getAgeGroup(age) {
   if (age === null) return 'UNKNOWN';
   const g = AGE_GROUPS.find(x => age >= x.min && age <= x.max);
@@ -105,7 +115,8 @@ function render() {
   document.getElementById('loader').classList.add('hidden');
   document.getElementById('contentBox').classList.remove('hidden');
   const kkSet = new Set(state.warga.map(w => String(w.kk || '').trim()).filter(Boolean));
-  const laki = state.warga.filter(w => w.jk === 'L').length, perempuan = state.warga.filter(w => w.jk === 'P').length;
+  const laki = state.warga.filter(w => isMale(w.jk)).length;
+  const perempuan = state.warga.filter(w => isFemale(w.jk)).length;
   const tetap = state.warga.filter(w => (w.status || 'TETAP') === 'TETAP').length, pendatang = state.warga.filter(w => w.status === 'PENDATANG').length;
   const stats = [
     { label: 'Total Warga', val: state.warga.length, sub: 'Jiwa Aktif', fn: () => { state.tab = 'warga'; state.ageFilter = null; render(); } },
@@ -143,7 +154,7 @@ function render() {
         el('div', { className: 'space-y-0.5' }, [
           el('div', { className: 'flex flex-wrap items-center gap-1.5' }, [
             el('span', { className: 'font-bold text-slate-900 text-sm', text: w.nama }),
-            el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-bold ' + (w.jk === 'L' ? 'bg-sky-100 text-sky-800' : 'bg-pink-100 text-pink-800'), text: w.jk === 'L' ? 'Laki-laki' : 'Perempuan' }),
+            el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-bold ' + (isMale(w.jk) ? 'bg-sky-100 text-sky-800' : 'bg-pink-100 text-pink-800'), text: isMale(w.jk) ? 'Laki-laki' : 'Perempuan' }),
             el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-semibold ' + (w.status === 'PENDATANG' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'), text: w.status || 'TETAP' }),
             w.hubungan ? el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600', text: w.hubungan }) : null
           ]),
@@ -270,7 +281,7 @@ function openSurat(w) {
       const judul = doc.createElement('p'); judul.style.cssText = 'text-align:center;font-weight:bold;text-decoration:underline'; judul.textContent = 'SURAT PENGANTAR';
       const p1 = doc.createElement('p'); p1.textContent = 'Yang bertanda tangan di bawah ini Ketua RT 004 / RW 006 Dusun Kebonbawang menerangkan bahwa:';
       const tbl = doc.createElement('table');
-      tbl.append(mkRow('Nama Lengkap', w.nama), mkRow('NIK / No. KK', (w.nik || '-') + ' / ' + (w.kk || '-')), mkRow('Tempat, Tgl Lahir', (w.tempat_lahir || '-') + ', ' + formatDateID(w.tgl_lahir)), mkRow('Jenis Kelamin', w.jk === 'L' ? 'Laki-laki' : 'Perempuan'), mkRow('Pekerjaan', w.pekerjaan || '-'), mkRow('Keperluan', kepInput.value));
+      tbl.append(mkRow('Nama Lengkap', w.nama), mkRow('NIK / No. KK', (w.nik || '-') + ' / ' + (w.kk || '-')), mkRow('Tempat, Tgl Lahir', (w.tempat_lahir || '-') + ', ' + formatDateID(w.tgl_lahir)), mkRow('Jenis Kelamin', isMale(w.jk) ? 'Laki-laki' : 'Perempuan'), mkRow('Pekerjaan', w.pekerjaan || '-'), mkRow('Keperluan', kepInput.value));
       const p2 = doc.createElement('p'); p2.textContent = 'Demikian surat pengantar ini dibuat untuk dapat dipergunakan sebagaimana mestinya.';
       const ttd = doc.createElement('div'); ttd.style.cssText = 'margin-top:40px;float:right;text-align:center;white-space:pre-line';
       ttd.textContent = 'Banyubiru, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '\nKetua RT 004 / RW 006\n\n\n\n( .................................... )';
