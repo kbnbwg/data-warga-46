@@ -1,4 +1,4 @@
-const DB_URL = 'https://wtxsfgvuvryozhryfuzv.supabase.' + 'co';
+const DB_URL = 'https://wvigytxsuwejvgcrtnue.supabase.' + 'co';
 const DB_KEY = 'sb_publishable_B91Kbbv6xZsTV1JMCjo_jA_z01pckOh';
 let db = null;
 const state = { warga: [], pindah: [], wafat: [], tab: 'warga', ageFilter: null, showAgePanel: false, isUnlocked: sessionStorage.getItem('rt_admin_unlocked') === '1' };
