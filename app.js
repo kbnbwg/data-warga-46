@@ -35,6 +35,7 @@ function el(tag, attrs = {}, children = []) {
   }
   return node;
 }
+
 function parseDateSafe(tglStr) {
   if (!tglStr) return null;
   const s = String(tglStr).trim();
@@ -52,23 +53,14 @@ function parseDateSafe(tglStr) {
 function toInputDate(tglStr) {
   const dt = parseDateSafe(tglStr);
   if (!dt || isNaN(dt)) return '';
-  return [
-    dt.getFullYear(),
-    String(dt.getMonth() + 1).padStart(2, '0'),
-    String(dt.getDate()).padStart(2, '0')
-  ].join('-');
+  return [dt.getFullYear(), String(dt.getMonth() + 1).padStart(2, '0'), String(dt.getDate()).padStart(2, '0')].join('-');
 }
 
 function formatDateID(tglStr) {
   const dt = parseDateSafe(tglStr);
   if (!dt || isNaN(dt)) return tglStr || '-';
-  return [
-    String(dt.getDate()).padStart(2, '0'),
-    String(dt.getMonth() + 1).padStart(2, '0'),
-    dt.getFullYear()
-  ].join('/');
+  return [String(dt.getDate()).padStart(2, '0'), String(dt.getMonth() + 1).padStart(2, '0'), dt.getFullYear()].join('/');
 }
-
 function calcAge(tglStr) {
   const birth = parseDateSafe(tglStr);
   if (!birth || isNaN(birth)) return null;
@@ -94,6 +86,7 @@ function isFemale(jk) {
   const s = String(jk || '').trim().toUpperCase();
   return s === 'P' || s === 'PR' || s.startsWith('PEREMPUAN');
 }
+
 window.startApp = async function () {
   if (!window.supabase) return;
   db = window.supabase.createClient(DB_URL, DB_KEY);
@@ -182,14 +175,15 @@ function render() {
   document.getElementById('loader').classList.add('hidden');
   document.getElementById('contentBox').classList.remove('hidden');
 
-  const kkSet = new Set(state.warga.map(w => String(w.kk || '').trim()).filter(Boolean));
-  const laki = state.warga.filter(w => isMale(w.jk)).length;
-  const perempuan = state.warga.filter(w => isFemale(w.jk)).length;
-  const tetap = state.warga.filter(w => (w.status || 'TETAP') === 'TETAP').length;
-  const pendatang = state.warga.filter(w => w.status === 'PENDATANG').length;
+  const aktifList = state.warga.filter(w => (w.status_domisili || 'TETAP') !== 'TIDAK_AKTIF');
+  const kkSet = new Set(aktifList.map(w => String(w.kk || '').trim()).filter(Boolean));
+  const laki = aktifList.filter(w => isMale(w.jk)).length;
+  const perempuan = aktifList.filter(w => isFemale(w.jk)).length;
+  const tetap = aktifList.filter(w => (w.status_domisili || 'TETAP') === 'TETAP').length;
+  const pendatang = aktifList.filter(w => w.status_domisili === 'PENDATANG').length;
 
   const stats = [
-    { label: 'Total Warga', val: state.warga.length, sub: 'Jiwa Aktif', fn: () => { state.tab = 'warga'; state.ageFilter = null; render(); } },
+    { label: 'Total Warga', val: aktifList.length, sub: 'Jiwa Aktif', fn: () => { state.tab = 'warga'; state.ageFilter = null; render(); } },
     { label: 'Jumlah KK', val: kkSet.size, sub: 'Kepala Keluarga', fn: () => { state.tab = 'kk'; render(); } },
     { label: 'Laki-laki', val: laki, sub: 'Jiwa', fn: null },
     { label: 'Perempuan', val: perempuan, sub: 'Jiwa', fn: null },
@@ -217,7 +211,7 @@ function render() {
         el('button', { className: 'text-xs text-slate-500', text: 'Tutup', onClick: () => { state.showAgePanel = false; render(); } })
       ]),
       el('div', { className: 'grid grid-cols-2 sm:grid-cols-5 gap-2' }, AGE_GROUPS.map(g => {
-        const cnt = state.warga.filter(w => getAgeGroup(calcAge(w.tgl_lahir)) === g.id).length;
+        const cnt = aktifList.filter(w => getAgeGroup(calcAge(w.tgl_lahir)) === g.id).length;
         const act = state.ageFilter === g.id;
         return el('button', {
           className: 'p-2.5 rounded-xl border text-left ' + (act ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50/60 border-blue-200 text-slate-800'),
@@ -242,7 +236,7 @@ function render() {
   }
 
   const tabs = [
-    { id: 'warga', label: 'Warga Aktif (' + state.warga.length + ')' },
+    { id: 'warga', label: 'Warga Aktif (' + aktifList.length + ')' },
     { id: 'kk', label: 'Per KK (' + kkSet.size + ')' },
     { id: 'pindah', label: 'Log Pindah (' + state.pindah.length + ')' },
     { id: 'wafat', label: 'Log Wafat (' + state.wafat.length + ')' }
@@ -265,27 +259,32 @@ function render() {
   else renderLogs(q, listHeader, listBody);
 }
 function renderWarga(q, fStatus, listHeader, listBody) {
-  const filtered = state.warga.filter(w =>
-    (!q || String(w.nama || '').toLowerCase().includes(q) || String(w.nik || '').includes(q) || String(w.kk || '').includes(q)) &&
-    (fStatus === 'SEMUA' || (w.status || 'TETAP') === fStatus) &&
-    (!state.ageFilter || getAgeGroup(calcAge(w.tgl_lahir)) === state.ageFilter)
-  );
-  listHeader.replaceChildren(el('span', { text: 'Daftar Warga Aktif' }), el('span', { text: filtered.length + ' Data' }));
+  const filtered = state.warga.filter(w => {
+    const matchQ = !q || String(w.nama || '').toLowerCase().includes(q) || String(w.nik || '').includes(q) || String(w.kk || '').includes(q);
+    const st = w.status_domisili || 'TETAP';
+    const matchS = fStatus === 'SEMUA' ? st !== 'TIDAK_AKTIF' : st === fStatus;
+    const matchA = !state.ageFilter || getAgeGroup(calcAge(w.tgl_lahir)) === state.ageFilter;
+    return matchQ && matchS && matchA;
+  });
+
+  listHeader.replaceChildren(el('span', { text: 'Daftar Warga' }), el('span', { text: filtered.length + ' Data' }));
   if (!filtered.length) return listBody.replaceChildren(el('div', { className: 'p-8 text-center text-xs text-slate-400', text: 'Tidak ada data warga yang cocok.' }));
 
   listBody.replaceChildren(...filtered.map(w => {
     const age = calcAge(w.tgl_lahir);
     const male = isMale(w.jk);
+    const st = w.status_domisili || 'TETAP';
+    const stColor = st === 'PENDATANG' ? 'bg-amber-100 text-amber-800' : (st === 'TIDAK_AKTIF' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800');
     return el('div', { className: 'p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-blue-50/40' }, [
       el('div', { className: 'space-y-0.5' }, [
         el('div', { className: 'flex flex-wrap items-center gap-1.5' }, [
           el('span', { className: 'font-bold text-slate-900 text-sm', text: w.nama }),
           el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-bold ' + (male ? 'bg-sky-100 text-sky-800' : 'bg-pink-100 text-pink-800'), text: male ? 'Laki-laki' : 'Perempuan' }),
-          el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-semibold ' + (w.status === 'PENDATANG' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'), text: w.status || 'TETAP' }),
+          el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-semibold ' + stColor, text: st }),
           w.shdk ? el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600', text: w.shdk }) : null
         ]),
         el('div', { className: 'text-xs text-slate-500 font-mono', text: 'NIK: ' + (w.nik || '-') + ' • KK: ' + (w.kk || '-') }),
-        el('div', { className: 'text-xs text-slate-500', text: 'Lahir: ' + (w.tempat_lahir || '-') + ', ' + formatDateID(w.tgl_lahir) + (age !== null ? ' (' + age + ' th)' : '') + ' • Pekerjaan: ' + (w.pekerjaan || '-') })
+        el('div', { className: 'text-xs text-slate-500', text: 'Lahir: ' + (w.tmpt_lahir || '-') + ', ' + formatDateID(w.tgl_lahir) + (age !== null ? ' (' + age + ' th)' : '') + ' • ' + (w.pekerjaan || '-') })
       ]),
       el('div', { className: 'flex items-center gap-1.5 self-end sm:self-center shrink-0' }, [
         el('button', { className: 'px-2.5 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl', text: 'Surat', onClick: () => openSurat(w) }),
@@ -296,8 +295,9 @@ function renderWarga(q, fStatus, listHeader, listBody) {
   }));
 }
 function renderKK(q, listHeader, listBody) {
+  const aktifList = state.warga.filter(w => (w.status_domisili || 'TETAP') !== 'TIDAK_AKTIF');
   const groups = {};
-  state.warga.forEach(w => {
+  aktifList.forEach(w => {
     const k = String(w.kk || 'TANPA_KK').trim();
     if (!groups[k]) groups[k] = [];
     groups[k].push(w);
@@ -353,33 +353,54 @@ function renderLogs(q, listHeader, listBody) {
     })
   ])));
 }
-
 function fieldBox(label, inputEl) {
   return el('div', {}, [el('label', { className: 'font-bold text-slate-700', text: label }), inputEl]);
 }
 
 function openForm(w = {}) {
   const isEdit = Boolean(w.id);
-  const fNama = el('input', { required: true, value: w.nama || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
-  const fNik = el('input', { inputmode: 'numeric', maxlength: '16', value: w.nik || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl font-mono' });
-  const fKk = el('input', { inputmode: 'numeric', maxlength: '16', value: w.kk || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl font-mono' });
+  const inp = (val, extra = {}) => el('input', { value: val || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl', ...extra });
+  const sel = (opts, cur) => {
+    const val = String(cur || '').trim();
+    const list = val && !opts.some(o => o.toUpperCase() === val.toUpperCase()) ? [val, ...opts] : opts;
+    return el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' },
+      list.map(o => el('option', { value: o, selected: val.toUpperCase() === o.toUpperCase(), text: o }))
+    );
+  };
+
+  const fNama = inp(w.nama, { required: true, className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
+  const fNik = inp(w.nik, { inputmode: 'numeric', maxlength: '16', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl font-mono' });
+  const fKk = inp(w.kk, { inputmode: 'numeric', maxlength: '16', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl font-mono' });
   const fJk = el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' }, [
     el('option', { value: 'LK', selected: isMale(w.jk), text: 'Laki-laki (LK)' }),
     el('option', { value: 'PR', selected: isFemale(w.jk), text: 'Perempuan (PR)' })
   ]);
-
-  const fStatus = el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' }, [
-    el('option', { value: 'TETAP', selected: (w.status || 'TETAP') === 'TETAP', text: 'Warga Tetap' }),
-    el('option', { value: 'PENDATANG', selected: w.status === 'PENDATANG', text: 'Pendatang / Kontrak' })
-  ]);
-  const fTempat = el('input', { value: w.tempat_lahir || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
+  const fStatus = sel(['TETAP', 'PENDATANG', 'TIDAK_AKTIF'], w.status_domisili || 'TETAP');
+  const fTempat = inp(w.tmpt_lahir, { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
   const fTgl = el('input', { type: 'date', value: toInputDate(w.tgl_lahir), className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl' });
-  const fHub = el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' },
-    ['KEPALA KELUARGA', 'ISTRI', 'ANAK', 'ORANG TUA', 'FAMILI LAIN'].map(h =>
-      el('option', { value: h, selected: (w.shdk || '').toUpperCase() === h, text: h })
-    )
-  );
-  const fKerja = el('input', { value: w.pekerjaan || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
+  const fShdk = sel(['Kepala Keluarga', 'Istri', 'Anak', 'Mertua', 'Cucu', 'Famili Lain'], w.shdk || 'Kepala Keluarga');
+  const fAgm = sel(['Islam', 'Kristen', 'Katholik', 'Hindu', 'Buddha', 'Konghucu'], w.agm || 'Islam');
+  const fPrkwnn = sel(['BELUM KAWIN', 'KAWIN TERCATAT', 'KAWIN BELUM TERCATAT', 'CERAI HIDUP TERCATAT', 'CERAI MATI'], w.prkwnn || 'BELUM KAWIN');
+  const fTglPrkwn = el('input', { type: 'date', value: toInputDate(w.tgl_prkwn), className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl' });
+  const fPnddkn = sel([
+    'TIDAK/BELUM SEKOLAH', 'BELUM TAMAT SD/SEDERAJAT', 'TAMAT SD/SEDERAJAT',
+    'SLTP/SEDERAJAT', 'SLTA/SEDERAJAT', 'DIPLOMA I/II',
+    'AKADEMI/DIPLOMA III/SARJANA MUDA', 'DIPLOMA IV/STRATA I', 'STRATA II', 'STRATA III'
+  ], w.pnddkn || 'SLTA/SEDERAJAT');
+  const fKerja = sel([
+    'BELUM/TIDAK BEKERJA', 'MENGURUS RUMAH TANGGA', 'PELAJAR/MAHASISWA', 'PENSIUNAN',
+    'PETANI/PEKEBUN', 'PETERNAK', 'BURUH HARIAN LEPAS', 'BURUH TANI/PERKEBUNAN',
+    'KARYAWAN SWASTA', 'WIRASWASTA', 'PEDAGANG', 'PERDAGANGAN', 'INDUSTRI',
+    'KONSTRUKSI', 'TRANSPORTASI', 'SOPIR', 'MEKANIK', 'TUKANG KAYU', 'TUKANG BATU',
+    'PEGAWAI NEGERI SIPIL', 'GURU', 'PERAWAT', 'BIDAN', 'PERANGKAT DESA',
+    'TENTARA NASIONAL INDONESIA', 'KEPOLISIAN RI', 'KARYAWAN HONORER', 'LAINNYA'
+  ], w.pekerjaan || 'BELUM/TIDAK BEKERJA');
+  const fGolDarah = sel(['TIDAK TAHU', 'A', 'B', 'AB', 'O', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], w.gol_darah || 'TIDAK TAHU');
+  const fWni = sel(['WNI', 'WNA'], w.kewarganegaraan || 'WNI');
+  const fAyah = inp(w.ayah, { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
+  const fIbu = inp(w.ibu, { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
+  const fDusun = inp(w.dusun || 'DSN. KEBONBAWANG', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
+  const fKet = inp(w.ket_domisili, { placeholder: 'Opsional' });
 
   const form = el('form', {
     className: 'space-y-3 text-xs',
@@ -390,11 +411,23 @@ function openForm(w = {}) {
         nik: fNik.value.trim(),
         kk: fKk.value.trim(),
         jk: fJk.value,
-        status: fStatus.value,
-        tempat_lahir: fTempat.value.trim().toUpperCase(),
-        tgl_lahir: fTgl.value,
-        hubungan: fHub.value,
-        pekerjaan: fKerja.value.trim().toUpperCase()
+        status_domisili: fStatus.value,
+        tmpt_lahir: fTempat.value.trim().toUpperCase(),
+        tgl_lahir: formatDateID(fTgl.value),
+        shdk: fShdk.value,
+        agm: fAgm.value,
+        prkwnn: fPrkwnn.value,
+        tgl_prkwn: fTglPrkwn.value ? formatDateID(fTglPrkwn.value) : null,
+        pnddkn: fPnddkn.value,
+        pekerjaan: fKerja.value,
+        gol_darah: fGolDarah.value === 'TIDAK TAHU' ? '' : fGolDarah.value,
+        kewarganegaraan: fWni.value,
+        ayah: fAyah.value.trim().toUpperCase(),
+        ibu: fIbu.value.trim().toUpperCase(),
+        dusun: fDusun.value.trim().toUpperCase(),
+        rt: w.rt || '004',
+        rw: w.rw || '006',
+        ket_domisili: fKet.value.trim()
       };
       const res = isEdit ? await db.from('warga').update(payload).eq('id', w.id) : await db.from('warga').insert([payload]);
       if (res.error) return alert('Gagal menyimpan: ' + res.error.message);
@@ -406,7 +439,12 @@ function openForm(w = {}) {
     el('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' }, [fieldBox('NIK (16 Digit)', fNik), fieldBox('No. KK', fKk)]),
     el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Jenis Kelamin', fJk), fieldBox('Status Domisili', fStatus)]),
     el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Tempat Lahir', fTempat), fieldBox('Tanggal Lahir', fTgl)]),
-    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Hubungan Keluarga', fHub), fieldBox('Pekerjaan', fKerja)]),
+    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Hubungan (SHDK)', fShdk), fieldBox('Agama', fAgm)]),
+    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Status Perkawinan', fPrkwnn), fieldBox('Tgl Perkawinan', fTglPrkwn)]),
+    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Pendidikan', fPnddkn), fieldBox('Pekerjaan', fKerja)]),
+    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Golongan Darah', fGolDarah), fieldBox('Kewarganegaraan', fWni)]),
+    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Nama Ayah', fAyah), fieldBox('Nama Ibu', fIbu)]),
+    el('div', { className: 'grid grid-cols-2 gap-2.5' }, [fieldBox('Dusun', fDusun), fieldBox('Ket. Domisili', fKet)]),
     el('div', { className: 'pt-2 flex gap-2' }, [
       el('button', { type: 'button', className: 'w-1/3 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl', text: 'Batal', onClick: closeModal }),
       el('button', { type: 'submit', className: 'w-2/3 py-2.5 bg-blue-600 text-white font-bold rounded-xl', text: 'Simpan Data' })
@@ -414,7 +452,6 @@ function openForm(w = {}) {
   ]);
   openModal(isEdit ? 'Edit Data Warga' : 'Tambah Warga Baru', form);
 }
-
 function openArchive(w) {
   const todayISO = new Date().toISOString().split('T')[0];
   const noteLabel = el('label', { className: 'font-bold text-slate-700', text: 'Keterangan / Penyebab' });
@@ -482,7 +519,6 @@ async function deleteLog(table, id) {
   if (error) return alert('Gagal: ' + error.message);
   await loadData();
 }
-
 function openSurat(w) {
   const kepInput = el('input', { value: 'Pengurusan Administrasi Kependudukan / SKCK', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl' });
   openModal('Cetak Surat Pengantar RT', el('div', { className: 'space-y-3 text-xs' }, [
@@ -510,8 +546,9 @@ function openSurat(w) {
         tbl.append(
           mkRow('Nama Lengkap', w.nama),
           mkRow('NIK / No. KK', (w.nik || '-') + ' / ' + (w.kk || '-')),
-          mkRow('Tempat, Tgl Lahir', (w.tempat_lahir || '-') + ', ' + formatDateID(w.tgl_lahir)),
+          mkRow('Tempat, Tgl Lahir', (w.tmpt_lahir || '-') + ', ' + formatDateID(w.tgl_lahir)),
           mkRow('Jenis Kelamin', isMale(w.jk) ? 'Laki-laki' : 'Perempuan'),
+          mkRow('Agama', w.agm || '-'),
           mkRow('Pekerjaan', w.pekerjaan || '-'),
           mkRow('Keperluan', kepInput.value)
         );
@@ -526,17 +563,14 @@ function openSurat(w) {
 }
 
 function exportCSV() {
-  const headers = ['Nama', 'NIK', 'No_KK', 'JK', 'Tempat_Lahir', 'Tgl_Lahir', 'Hubungan', 'Pekerjaan', 'Status'];
+  const headers = ['No_KK', 'NIK', 'Nama', 'JK', 'Tempat_Lahir', 'Tgl_Lahir', 'Gol_Darah', 'Agama', 'Pendidikan', 'Pekerjaan', 'Status_Kawin', 'Tgl_Kawin', 'SHDK', 'Kewarganegaraan', 'Ayah', 'Ibu', 'Dusun', 'RT', 'RW', 'Status_Domisili', 'Ket_Domisili'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const rows = state.warga.map(w => [
-    '"' + (w.nama || '').replace(/"/g, '""') + '"',
-    '="' + (w.nik || '') + '"',
-    '="' + (w.kk || '') + '"',
-    '"' + (w.jk || '') + '"',
-    '"' + (w.tempat_lahir || '').replace(/"/g, '""') + '"',
-    '"' + formatDateID(w.tgl_lahir) + '"',
-    '"' + (w.shdk || '') + '"',
-    '"' + (w.pekerjaan || '').replace(/"/g, '""') + '"',
-    '"' + (w.status || 'TETAP') + '"'
+    '="' + (w.kk || '') + '"', '="' + (w.nik || '') + '"', q(w.nama), q(w.jk),
+    q(w.tmpt_lahir), q(formatDateID(w.tgl_lahir)), q(w.gol_darah), q(w.agm),
+    q(w.pnddkn), q(w.pekerjaan), q(w.prkwnn), q(w.tgl_prkwn), q(w.shdk),
+    q(w.kewarganegaraan), q(w.ayah), q(w.ibu), q(w.dusun), q(w.rt), q(w.rw),
+    q(w.status_domisili), q(w.ket_domisili)
   ].join(','));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }));
