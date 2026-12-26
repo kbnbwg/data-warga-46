@@ -282,7 +282,7 @@ function renderWarga(q, fStatus, listHeader, listBody) {
           el('span', { className: 'font-bold text-slate-900 text-sm', text: w.nama }),
           el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-bold ' + (male ? 'bg-sky-100 text-sky-800' : 'bg-pink-100 text-pink-800'), text: male ? 'Laki-laki' : 'Perempuan' }),
           el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full font-semibold ' + (w.status === 'PENDATANG' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'), text: w.status || 'TETAP' }),
-          w.hubungan ? el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600', text: w.hubungan }) : null
+          w.shdk ? el('span', { className: 'text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600', text: w.shdk }) : null
         ]),
         el('div', { className: 'text-xs text-slate-500 font-mono', text: 'NIK: ' + (w.nik || '-') + ' • KK: ' + (w.kk || '-') }),
         el('div', { className: 'text-xs text-slate-500', text: 'Lahir: ' + (w.tempat_lahir || '-') + ', ' + formatDateID(w.tgl_lahir) + (age !== null ? ' (' + age + ' th)' : '') + ' • Pekerjaan: ' + (w.pekerjaan || '-') })
@@ -306,7 +306,7 @@ function renderKK(q, listHeader, listBody) {
   listHeader.replaceChildren(el('span', { text: 'Rekap Kartu Keluarga' }), el('span', { text: keys.length + ' KK' }));
   listBody.replaceChildren(...keys.map(k => {
     const members = groups[k];
-    const kepala = members.find(m => (m.hubungan || '').toUpperCase().includes('KEPALA')) || members[0];
+    const kepala = members.find(m => (m.shdk || '').toUpperCase().includes('KEPALA')) || members[0];
     return el('div', { className: 'p-4 space-y-2' }, [
       el('div', { className: 'flex justify-between items-center' }, [
         el('div', {}, [
@@ -317,7 +317,7 @@ function renderKK(q, listHeader, listBody) {
       ]),
       el('div', { className: 'pl-3 border-l-2 border-blue-200 space-y-1' }, members.map(m =>
         el('div', { className: 'text-xs text-slate-700 flex justify-between' }, [
-          el('span', { text: '• ' + m.nama + ' (' + (m.hubungan || '-') + ')' }),
+          el('span', { text: '• ' + m.nama + ' (' + (m.shdk || '-') + ')' }),
           el('span', { className: 'text-slate-400', text: (calcAge(m.tgl_lahir) ?? '-') + ' th' })
         ])
       ))
@@ -376,7 +376,7 @@ function openForm(w = {}) {
   const fTgl = el('input', { type: 'date', value: toInputDate(w.tgl_lahir), className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl' });
   const fHub = el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' },
     ['KEPALA KELUARGA', 'ISTRI', 'ANAK', 'ORANG TUA', 'FAMILI LAIN'].map(h =>
-      el('option', { value: h, selected: (w.hubungan || '').toUpperCase() === h, text: h })
+      el('option', { value: h, selected: (w.shdk || '').toUpperCase() === h, text: h })
     )
   );
   const fKerja = el('input', { value: w.pekerjaan || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl uppercase' });
@@ -534,7 +534,7 @@ function exportCSV() {
     '"' + (w.jk || '') + '"',
     '"' + (w.tempat_lahir || '').replace(/"/g, '""') + '"',
     '"' + formatDateID(w.tgl_lahir) + '"',
-    '"' + (w.hubungan || '') + '"',
+    '"' + (w.shdk || '') + '"',
     '"' + (w.pekerjaan || '').replace(/"/g, '""') + '"',
     '"' + (w.status || 'TETAP') + '"'
   ].join(','));
