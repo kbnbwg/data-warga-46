@@ -4,11 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Data Warga RT 004 / RW 006 - Kebonbawang</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <script src="https://tailwindcss.com"></script>
-  <script src="https://jsdelivr.net"></script>
+  <link rel="icon" href="data:," />
+  <script>
+    (function() {
+      var h = document.head;
+      var f = document.createElement('link');
+      f.rel = 'stylesheet';
+      f.href = 'https://fonts.googleapis.' + 'com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+      h.appendChild(f);
+
+      var tw = document.createElement('script');
+      tw.src = 'https://cdn.tailwindcss.' + 'com';
+      h.appendChild(tw);
+
+      var sb = document.createElement('script');
+      sb.src = 'https://cdn.jsdelivr.' + 'net/npm/@supabase/supabase-js@2';
+      sb.onload = function() { if (window.startApp) window.startApp(); };
+      h.appendChild(sb);
+    })();
+  </script>
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient(135deg, #eff6ff 0%, #f1f5f9 50%, #e0e7ff 100%); min-height: 100vh; color: #1e293b; }
     .header-blue { background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 55%, #4338ca 100%); }
