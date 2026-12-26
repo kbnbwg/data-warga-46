@@ -87,12 +87,12 @@ function getAgeGroup(age) {
 
 function isMale(jk) {
   const s = String(jk || '').trim().toUpperCase();
-  return s === 'L' || s.startsWith('LAKI');
+  return s === 'L' || s === 'LK' || s.startsWith('LAKI');
 }
 
 function isFemale(jk) {
   const s = String(jk || '').trim().toUpperCase();
-  return s === 'P' || s.startsWith('PEREMPUAN');
+  return s === 'P' || s === 'PR' || s.startsWith('PEREMPUAN');
 }
 window.startApp = async function () {
   if (!window.supabase) return;
@@ -364,9 +364,10 @@ function openForm(w = {}) {
   const fNik = el('input', { inputmode: 'numeric', maxlength: '16', value: w.nik || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl font-mono' });
   const fKk = el('input', { inputmode: 'numeric', maxlength: '16', value: w.kk || '', className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl font-mono' });
   const fJk = el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' }, [
-    el('option', { value: 'LAKI-LAKI', selected: isMale(w.jk), text: 'Laki-laki' }),
-    el('option', { value: 'PEREMPUAN', selected: isFemale(w.jk), text: 'Perempuan' })
+    el('option', { value: 'LK', selected: isMale(w.jk), text: 'Laki-laki (LK)' }),
+    el('option', { value: 'PR', selected: isFemale(w.jk), text: 'Perempuan (PR)' })
   ]);
+
   const fStatus = el('select', { className: 'mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl bg-white' }, [
     el('option', { value: 'TETAP', selected: (w.status || 'TETAP') === 'TETAP', text: 'Warga Tetap' }),
     el('option', { value: 'PENDATANG', selected: w.status === 'PENDATANG', text: 'Pendatang / Kontrak' })
