@@ -294,6 +294,17 @@ function renderWarga(q, fStatus, listHeader, listBody) {
     ]);
   }));
 }
+function getShdkRank(shdk) {
+  const s = String(shdk || '').trim().toUpperCase();
+  if (s.includes('KEPALA')) return 1;
+  if (s.includes('ISTRI') || s.includes('SUAMI')) return 2;
+  if (s.includes('ANAK')) return 3;
+  if (s.includes('MENANTU')) return 4;
+  if (s.includes('CUCU')) return 5;
+  if (s.includes('ORANG TUA') || s.includes('MERTUA')) return 6;
+  return 7;
+}
+
 function renderKK(q, listHeader, listBody) {
   const aktifList = state.warga.filter(w => (w.status_domisili || 'TETAP') !== 'TIDAK_AKTIF');
   const groups = {};
@@ -302,11 +313,27 @@ function renderKK(q, listHeader, listBody) {
     if (!groups[k]) groups[k] = [];
     groups[k].push(w);
   });
-  const keys = Object.keys(groups).filter(k => !q || k.includes(q) || groups[k].some(m => String(m.nama || '').toLowerCase().includes(q)));
-  listHeader.replaceChildren(el('span', { text: 'Rekap Kartu Keluarga' }), el('span', { text: keys.length + ' KK' }));
+
+  const keys = Object.keys(groups).filter(k =>
+    !q || k.includes(q) || groups[k].some(m => String(m.nama || '').toLowerCase().includes(q))
+  );
+
+  listHeader.replaceChildren(
+    el('span', { text: 'Rekap Kartu Keluarga' }),
+    el('span', { text: keys.length + ' KK' })
+  );
+
   listBody.replaceChildren(...keys.map(k => {
-    const members = groups[k];
-    const kepala = members.find(m => (m.shdk || '').toUpperCase().includes('KEPALA')) || members[0];
+    const members = groups[k].slice().sort((a, b) => {
+      const rankDiff = getShdkRank(a.shdk) - getShdkRank(b.shdk);
+      if (rankDiff !== 0) return rankDiff;
+      const dA = parseDateSafe(a.tgl_lahir);
+      const dB = parseDateSafe(b.tgl_lahir);
+      if (dA && dB) return dA - dB;
+      return String(a.nama || '').localeCompare(String(b.nama || ''));
+    });
+
+    const kepala = members.find(m => getShdkRank(m.shdk) === 1) || members[0];
     return el('div', { className: 'p-4 space-y-2' }, [
       el('div', { className: 'flex justify-between items-center' }, [
         el('div', {}, [
@@ -315,9 +342,9 @@ function renderKK(q, listHeader, listBody) {
         ]),
         el('span', { className: 'text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800', text: members.length + ' Anggota' })
       ]),
-      el('div', { className: 'pl-3 border-l-2 border-blue-200 space-y-1' }, members.map(m =>
+      el('div', { className: 'pl-3 border-l-2 border-blue-200 space-y-1' }, members.map((m, idx) =>
         el('div', { className: 'text-xs text-slate-700 flex justify-between' }, [
-          el('span', { text: '• ' + m.nama + ' (' + (m.shdk || '-') + ')' }),
+          el('span', { text: (idx + 1) + '. ' + m.nama + ' (' + (m.shdk || '-') + ')' }),
           el('span', { className: 'text-slate-400', text: (calcAge(m.tgl_lahir) ?? '-') + ' th' })
         ])
       ))
